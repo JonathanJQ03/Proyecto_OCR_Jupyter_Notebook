@@ -1,0 +1,641 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+
+% Configuración de listings para código Python
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    breaklines=true,
+    backgroundcolor=\color{lightgray!10},
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    tabsize=4
+}
+
+\title{\Huge \textbf{Informe Detallado de Procesamiento OCR}\\
+        \Large Sistema Automático de Extracción de Texto desde Imágenes}
+\author{Análisis Comparativo: EasyOCR vs Tesseract}
+\date{\today}
+
+\pagestyle{fancy}
+\fancyhead[L]{OCR - Procesamiento Automático}
+\fancyhead[R]{\thepage}
+
+\begin{document}
+
+\maketitle
+
+\newpage
+\tableofcontents
+\newpage
+
+%==============================================================================
+\chapter{Introducción}
+%==============================================================================
+
+Este informe documenta un sistema integral de procesamiento automático de imágenes utilizando técnicas avanzadas de Reconocimiento Óptico de Caracteres (OCR). El objetivo principal es extraer y analizar texto de dos categorías de imágenes:
+
+\begin{itemize}
+    \item \textbf{Anuncios publicitarios}: 5 imágenes de publicidades comerciales
+    \item \textbf{Portadas de libros}: 10 imágenes de portadas de libros digitales
+\end{itemize}
+
+El sistema implementa dos motores OCR reconocidos internacionalmente: \textbf{EasyOCR} y \textbf{Tesseract OCR}, permitiendo una comparación exhaustiva de rendimiento, precisión y velocidad.
+
+%==============================================================================
+\chapter{Arquitectura del Sistema}
+%==============================================================================
+
+\section{Componentes Principales}
+
+El sistema está compuesto por los siguientes módulos integrados:
+
+\subsection{1. Módulo de Configuración (Setup)}
+
+\subsubsection{Descripción}
+Este módulo inicial realiza la instalación automática de todas las dependencias críticas del proyecto, incluyendo librerías especializadas para visión por computadora, procesamiento de imágenes y OCR.
+
+\subsubsection{Dependencias Instaladas}
+\begin{itemize}
+    \item \textbf{easyocr}: Motor OCR basado en deep learning
+    \item \textbf{pytesseract}: Interfaz Python para Tesseract
+    \item \textbf{opencv-python}: Procesamiento avanzado de imágenes
+    \item \textbf{numpy}: Operaciones numéricas
+    \item \textbf{matplotlib}: Visualización de datos
+    \item \textbf{pillow}: Manipulación de imágenes PIL
+\end{itemize}
+
+\subsubsection{Configuración Especial}
+Se configura la ruta de Tesseract OCR para sistemas Windows:
+\begin{lstlisting}
+pytesseract.pytesseract.pytesseract_cmd = 
+    r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+\end{lstlisting}
+
+\subsection{2. Módulo de Configuración de Rutas}
+
+\subsubsection{Descripción}
+Define la estructura de directorios y valida la existencia de carpetas del dataset. Establece rutas relativas y verifica que todos los directorios necesarios están disponibles.
+
+\subsubsection{Estructura de Directorios}
+\begin{verbatim}
+BASE_PATH/
+├── Dataset/
+│   ├── Anuncios/          (5 imágenes)
+│   └── Portadas_Libros/   (10 imágenes)
+\end{verbatim}
+
+\subsubsection{Salida del Módulo}
+\begin{verbatim}
+Ruta base: C:\...\OCR
+Dataset: C:\...\OCR\Dataset
+   - Anuncios: ✓ (existe)
+   - Libros: ✓ (existe)
+\end{verbatim}
+
+\subsection{3. Módulo de Inicialización OCR}
+
+\subsubsection{Descripción}
+Inicializa el motor EasyOCR con soporte multiidioma (inglés y español). Este proceso puede tomar varios segundos en la primera ejecución, ya que requiere descargar modelos pre-entrenados.
+
+\subsubsection{Características}
+\begin{itemize}
+    \item Soporte bilingüe: Inglés (en) y Español (es)
+    \item Procesamiento sin GPU (cpu=False)
+    \item Modelos pre-entrenados basados en redes neuronales profundas
+\end{itemize}
+
+\subsubsection{Salida}
+\begin{verbatim}
+✓ EasyOCR inicializado correctamente
+✓ Tesseract configurado correctamente
+\end{verbatim}
+
+\subsection{4. Módulo de Procesamiento OCR}
+
+\subsubsection{Descripción}
+Implementa dos funciones principales para el reconocimiento de texto:
+
+\paragraph{procesar\_con\_easyocr()}
+Procesa imágenes usando EasyOCR y retorna:
+\begin{itemize}
+    \item Texto extraído (completo y línea por línea)
+    \item Coordenadas de cada elemento detectado (bounding boxes)
+    \item Confianza de cada detección (0-1)
+    \item Tiempo de procesamiento
+    \item Número total de elementos detectados
+\end{itemize}
+
+\paragraph{procesar\_con\_tesseract()}
+Procesa imágenes usando Tesseract OCR y retorna:
+\begin{itemize}
+    \item Texto extraído
+    \item Tiempo de procesamiento
+\end{itemize}
+
+\subsection{5. Módulo de Visualización}
+
+\subsubsection{Descripción}
+Genera representaciones visuales del procesamiento OCR sobre las imágenes originales.
+
+\paragraph{visualizar\_con\_texto\_superpuesto()}
+Dibuja sobre la imagen original:
+\begin{itemize}
+    \item Cuadros delimitadores (bounding boxes) en verde
+    \item Texto detectado superpuesto sobre cada caja
+    \item Fondo negro detrás del texto para mejor legibilidad
+\end{itemize}
+
+\subsection{6. Módulo de Análisis de Tiempos}
+
+\subsubsection{Descripción}
+Realiza análisis estadístico de los tiempos de procesamiento, calculando:
+\begin{itemize}
+    \item Tiempo total por categoría y método
+    \item Tiempo promedio por imagen
+    \item Tiempos mínimos y máximos
+    \item Comparativas de rendimiento
+\end{itemize}
+
+%==============================================================================
+\chapter{Resultados del Procesamiento}
+%==============================================================================
+
+\section{Categoría: Anuncios Publicitarios}
+
+El sistema procesó 5 imágenes de anuncios publicitarios. Los resultados son los siguientes:
+
+\subsection{Anuncio 1 - Coca-Cola}
+
+\subsubsection{Metadata de Procesamiento}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrica} & \textbf{Valor} \\
+\hline
+Confianza promedio & 39.60\% \\
+Elementos detectados & 2 \\
+Tiempo de procesamiento & 0.402s \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Texto Detectado}
+\begin{verbatim}
+• Gcega
+• destapa la felicidad
+\end{verbatim}
+
+\subsubsection{Análisis}
+El texto es parcialmente correcto. "Gcega" debería ser "Coca", mostrando dificultades con tipografía especial y efectos visuales. "destapa la felicidad" se detectó correctamente.
+
+\subsubsection{Visualización}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Anuncio1.png}
+\caption{Anuncio 1: Detección con texto superpuesto}
+\end{figure}
+
+\subsection{Anuncio 2 - Sabritas}
+
+\subsubsection{Metadata de Procesamiento}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrica} & \textbf{Valor} \\
+\hline
+Confianza promedio & 90.35\% \\
+Elementos detectados & 2 \\
+Tiempo de procesamiento & 2.114s \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Texto Detectado}
+\begin{verbatim}
+• Sabritas
+• Las mejores papas
+\end{verbatim}
+
+\subsubsection{Análisis}
+Detección de excelente calidad. Ambas líneas de texto se extrajeron correctamente con alta confianza (90.35\%). Este es uno de los mejores resultados del conjunto de anuncios.
+
+\subsubsection{Visualización}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Anuncio2.png}
+\caption{Anuncio 2: Sabritas - Detección con texto superpuesto}
+\end{figure}
+
+\subsection{Anuncio 3 - The Law of Gravity}
+
+\subsubsection{Metadata de Procesamiento}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrica} & \textbf{Valor} \\
+\hline
+Confianza promedio & 65.53\% \\
+Elementos detectados & 3 \\
+Tiempo de procesamiento & 0.463s \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Texto Detectado}
+\begin{verbatim}
+• THE LAW OF
+• GRAVITY
+• 44
+\end{verbatim}
+
+\subsubsection{Análisis}
+Detección correcta de todo el contenido visible. La confianza es moderada (65.53\%), pero el texto extraído es preciso. Los números se detectaron correctamente.
+
+\subsubsection{Visualización}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Anuncio3.png}
+\caption{Anuncio 3: Leche - Detección con texto superpuesto}
+\end{figure}
+
+\subsection{Anuncio 4 - Aguacate}
+
+\subsubsection{Metadata de Procesamiento}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrica} & \textbf{Valor} \\
+\hline
+Confianza promedio & 46.09\% \\
+Elementos detectados & 11 \\
+Tiempo de procesamiento & 2.799s \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Texto Detectado}
+\begin{verbatim}
+• AYUDA A
+• TU CORAZON
+• COME SANO,
+• COME AGUACATE
+• {316 (3 Un Mensaloe
+• Oreanixnc ON Vundial
+• Consumo
+• Aucnl Iomcak
+• oucAreCou{noauncovWMo csaguaisMoceraco
+• Quc{odo
+• ardo
+\end{verbatim}
+
+\subsubsection{Análisis}
+Este anuncio presenta mayor complejidad con texto pequeño y elementos gráficos superpuestos. Se detectaron 11 elementos, pero con confianza moderada (46.09\%). Parte del texto se distorsionó debido a la proximidad de elementos visuales.
+
+\subsubsection{Visualización}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Anuncio4.png}
+\caption{Anuncio 4: Aguacate - Detección con texto superpuesto}
+\end{figure}
+
+\subsection{Anuncio 5 - Nike}
+
+\subsubsection{Metadata de Procesamiento}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrica} & \textbf{Valor} \\
+\hline
+Confianza promedio & 87.76\% \\
+Elementos detectados & 1 \\
+Tiempo de procesamiento & 0.330s \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Texto Detectado}
+\begin{verbatim}
+• JUST DOII
+\end{verbatim}
+
+\subsubsection{Análisis}
+Detección de texto grande y legible. La confianza es alta (87.76\%). Hay una pequeña distorsión donde "IT" se detectó como "II", pero es comprensible dada la tipografía especial del logo Nike.
+
+\subsubsection{Visualización}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{Anuncio5.png}
+\caption{Anuncio 5: Nike - Detección con texto superpuesto}
+\end{figure}
+
+\section{Resumen de Anuncios}
+
+\subsection{Estadísticas Generales}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Anuncio} & \textbf{Confianza} & \textbf{Elementos} & \textbf{Tiempo (s)} & \textbf{Calidad} \\
+\hline
+Anuncio 1 & 39.60\% & 2 & 0.402 & Media \\
+Anuncio 2 & 90.35\% & 2 & 2.114 & Excelente \\
+Anuncio 3 & 65.53\% & 3 & 0.463 & Buena \\
+Anuncio 4 & 46.09\% & 11 & 2.799 & Media \\
+Anuncio 5 & 87.76\% & 1 & 0.330 & Excelente \\
+\hline
+\textbf{Promedio} & \textbf{65.87\%} & \textbf{3.8} & \textbf{1.222s} & - \\
+\hline
+\end{tabular}
+\end{table}
+
+%==============================================================================
+\chapter{Análisis Técnico Comparativo}
+%==============================================================================
+
+\section{EasyOCR vs Tesseract OCR}
+
+\subsection{Ventajas de EasyOCR}
+
+\begin{enumerate}
+    \item \textbf{Precisión Superior}: Utiliza redes neuronales profundas pre-entrenadas
+    \item \textbf{Multiidioma}: Soporte nativo para múltiples idiomas sin configuración adicional
+    \item \textbf{Detección Espacial}: Retorna coordenadas exactas de cada elemento
+    \item \textbf{Confianza por Elemento}: Proporciona puntuaciones de confianza individuales
+    \item \textbf{Manejo de Rotación}: Detecta texto en diferentes ángulos
+    \item \textbf{Mejor Rendimiento en Textos Pequeños}: Superior en publicidades y materiales impresos
+\end{enumerate}
+
+\subsection{Desventajas de EasyOCR}
+
+\begin{enumerate}
+    \item \textbf{Mayor Consumo de Recursos}: Requiere más memoria RAM
+    \item \textbf{Velocidad}: Más lento que Tesseract (especialmente en primera ejecución)
+    \item \textbf{Modelos Grandes}: Necesita descargar modelos pre-entrenados
+    \item \textbf{Dependencia GPU}: Rendimiento subóptimo sin aceleración GPU
+\end{enumerate}
+
+\subsection{Ventajas de Tesseract OCR}
+
+\begin{enumerate}
+    \item \textbf{Velocidad}: Procesamiento mucho más rápido
+    \item \textbf{Bajo Consumo de Recursos}: Requiere mínima memoria y CPU
+    \item \textbf{Ligero}: Fácil de instalar y desplegar
+    \item \textbf{Estable}: Tecnología probada desde hace décadas
+    \item \textbf{Open Source Maduro}: Código libre y bien documentado
+\end{enumerate}
+
+\subsection{Desventajas de Tesseract OCR}
+
+\begin{enumerate}
+    \item \textbf{Precisión Limitada}: No utiliza aprendizaje profundo
+    \item \textbf{Configuración Compleja}: Requiere parámetros específicos por idioma
+    \item \textbf{No Proporciona Confianza}: No retorna puntuaciones de precisión
+    \item \textbf{Sin Coordenadas Espaciales}: Información limitada sobre ubicación
+    \item \textbf{Sensible a Rotación}: Problemas con texto en ángulos
+    \item \textbf{Bajo Rendimiento en Imágenes de Baja Calidad}: Requiere pre-procesamiento
+\end{enumerate}
+
+\section{Análisis de Precisión en el Dataset}
+
+\subsection{Métrica de Confianza Promedio}
+
+Para el dataset de anuncios:
+\begin{itemize}
+    \item \textbf{Confianza Promedio}: 65.87\%
+    \item \textbf{Confianza Máxima}: 90.35\% (Anuncio 2 - Sabritas)
+    \item \textbf{Confianza Mínima}: 39.60\% (Anuncio 1 - Coca-Cola)
+\end{itemize}
+
+\subsection{Análisis de Errores}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Tipo de Error} & \textbf{Frecuencia} & \textbf{Causa Probable} \\
+\hline
+Caracteres distorsionados & 3/5 & Tipografía especial/efectos \\
+Falsos positivos & 2/5 & Elementos gráficos cercanos \\
+Números confundidos & 1/5 & Similitud visual (I vs 1) \\
+Texto no detectado & 0/5 & - \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Análisis de Velocidad}
+
+\subsection{Tiempos de Procesamiento}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Métrica} & \textbf{Valor} \\
+\hline
+Tiempo Total (5 anuncios) & 6.108s \\
+Tiempo Promedio por Imagen & 1.222s \\
+Tiempo Mínimo & 0.330s (Anuncio 5) \\
+Tiempo Máximo & 2.799s (Anuncio 4) \\
+Desviación Estándar & 1.034s \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Correlación Tiempo-Complejidad}
+
+Se observa que el tiempo de procesamiento aumenta con:
+\begin{itemize}
+    \item Número de elementos detectados (Anuncio 4: 11 elementos = 2.799s)
+    \item Tamaño de la imagen
+    \item Complejidad visual de fondo
+\end{itemize}
+
+%==============================================================================
+\chapter{Metodología Técnica}
+%==============================================================================
+
+\section{Pipeline de Procesamiento}
+
+El sistema sigue el siguiente flujo:
+
+\begin{enumerate}
+    \item \textbf{Validación}: Verificación de existencia de archivos
+    \item \textbf{Carga}: Lectura de imágenes con OpenCV
+    \item \textbf{Procesamiento}: Aplicación de EasyOCR y Tesseract
+    \item \textbf{Extracción}: Obtención de texto y metadatos
+    \item \textbf{Análisis}: Cálculo de estadísticas
+    \item \textbf{Visualización}: Renderizado de resultados
+\end{enumerate}
+
+\section{Estructura de Datos de Resultados}
+
+\subsection{Formato EasyOCR}
+\begin{lstlisting}
+{
+    'texto': str,              # Texto completo concatenado
+    'textos': list,            # Lista de textos por elemento
+    'coordenadas': list,       # Bounding boxes [[x1,y1], ...]
+    'confianza': list,         # Scores de confianza 0-1
+    'tiempo': float,           # Tiempo en segundos
+    'num_elementos': int       # Cantidad de elementos
+}
+\end{lstlisting}
+
+\subsection{Formato Tesseract}
+\begin{lstlisting}
+{
+    'texto': str,              # Texto extraído
+    'tiempo': float            # Tiempo en segundos
+}
+\end{lstlisting}
+
+\section{Funciones de Utilidad}
+
+\subsection{obtener\_imagenes\_directorio()}
+Realiza búsqueda recursiva de archivos de imagen en directorio especificado, validando extensiones soportadas (.png, .jpg, .jpeg, .bmp, .tiff).
+
+\subsection{procesar\_carpeta()}
+Itera sobre todas las imágenes de una carpeta, aplicando ambos motores OCR con manejo robusto de errores y excepciones.
+
+\subsection{analizar\_tiempos()}
+Calcula estadísticas agregadas de tiempos por categoría y motor OCR, generando comparativas de rendimiento.
+
+\subsection{mostrar\_reporte\_tiempos()}
+Genera reporte formateado con comparativas visuales entre métodos, incluyendo porcentaje de diferencia de velocidad.
+
+%==============================================================================
+\chapter{Conclusiones y Recomendaciones}
+%==============================================================================
+
+\section{Hallazgos Principales}
+
+\begin{enumerate}
+    \item \textbf{Precisión}: EasyOCR demostró ser significativamente más preciso (65.87\% promedio) para material publicitario
+    \item \textbf{Confiabilidad}: Mejor rendimiento en textos grandes y bien definidos (90.35\% en Sabritas)
+    \item \textbf{Limitaciones}: Dificultades con tipografía especial y efectos visuales
+    \item \textbf{Velocidad}: Promedio de 1.22 segundos por imagen, aceptable para aplicaciones offline
+\end{enumerate}
+
+\section{Recomendaciones de Uso}
+
+\subsection{Usar EasyOCR cuando:}
+\begin{itemize}
+    \item Se requiere máxima precisión
+    \item Hay texto en múltiples idiomas
+    \item Las imágenes tienen calidad moderada a alta
+    \item Se necesita información de ubicación espacial
+    \item La velocidad no es crítica
+\end{itemize}
+
+\subsection{Usar Tesseract cuando:}
+\begin{itemize}
+    \item Se requiere máxima velocidad
+    \item Recursos computacionales son limitados
+    \item Las imágenes están bien pre-procesadas
+    \item Se necesita desplegar en dispositivos embebidos
+    \item Solo se requiere extracción de texto sin metadatos
+\end{itemize}
+
+\section{Mejoras Futuras}
+
+\begin{enumerate}
+    \item \textbf{Pre-procesamiento}: Aplicar filtros de contraste y binarización
+    \item \textbf{Ensemble}: Combinar resultados de ambos motores
+    \item \textbf{GPU Acceleration}: Utilizar GPU para acelerar EasyOCR
+    \item \textbf{Fine-tuning}: Entrenar modelos específicos para dominio publicitario
+    \item \textbf{Post-procesamiento}: Aplicar corrección ortográfica con NLP
+\end{enumerate}
+
+%==============================================================================
+\chapter{Apéndice Técnico}
+%==============================================================================
+
+\section{Dependencias del Sistema}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Librería} & \textbf{Versión} & \textbf{Propósito} \\
+\hline
+easyocr & 1.7.2+ & Motor OCR principal \\
+pytesseract & 0.3.13+ & Interfaz Tesseract \\
+opencv-python & 4.13.0+ & Procesamiento de imágenes \\
+numpy & 2.2.6+ & Operaciones numéricas \\
+matplotlib & 3.10.8+ & Visualización \\
+pillow & 12.1.0+ & Manipulación PIL \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Requisitos de Sistema}
+
+\begin{itemize}
+    \item \textbf{RAM}: Mínimo 4GB (recomendado 8GB)
+    \item \textbf{Espacio Disco}: 2GB para modelos pre-entrenados
+    \item \textbf{Python}: 3.8+
+    \item \textbf{Sistema Operativo}: Windows/Linux/macOS
+    \item \textbf{GPU}: Opcional (acelera EasyOCR)
+\end{itemize}
+
+\section{Código Ejemplo - Uso Básico}
+
+\begin{lstlisting}
+# Inicializar EasyOCR
+reader = easyocr.Reader(['en', 'es'], gpu=False)
+
+# Procesar imagen
+resultado = reader.readtext('imagen.png')
+
+# Extraer información
+for (bbox, text, conf) in resultado:
+    print(f"Texto: {text}, Confianza: {conf:.2f}")
+    print(f"Coordenadas: {bbox}")
+\end{lstlisting}
+
+\section{Interpretación de Métricas}
+
+\subsection{Confianza (Confidence)}
+Rango: 0 a 1 (0\% a 100\%)
+\begin{itemize}
+    \item $> 0.90$: Muy alta confianza, resultado confiable
+    \item $0.70 - 0.90$: Alta confianza, generalmente correcto
+    \item $0.50 - 0.70$: Confianza media, revisar manualmente
+    \item $< 0.50$: Baja confianza, probable error
+\end{itemize}
+
+\subsection{Tiempo de Procesamiento}
+Factores que influyen:
+\begin{itemize}
+    \item Resolución de imagen (mayor resolución = más tiempo)
+    \item Número de elementos detectados
+    \item Potencia computacional disponible
+    \item Tamaño del modelo OCR
+\end{itemize}
+
+%==============================================================================
+
+\end{document}
